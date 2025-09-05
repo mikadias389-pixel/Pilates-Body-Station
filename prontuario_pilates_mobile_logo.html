@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Prontuário de Evolução - Pilates Body Station">
+  <title>Prontuário de Evolução - Pilates</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --azul: #1A5276;
+      --bg: #f5f5f5;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: #333;
+      line-height: 1.4;
+    }
+    h1, h2 { text-align: center; color: var(--azul); margin: 10px 0; }
+    .container {
+      max-width: 640px;
+      margin: auto;
+      background: var(--card);
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    .logo-container { text-align: center; margin-bottom: 8px; }
+    .logo-container img { width: 180px; height: auto; display: inline-block; }
+    .marca { font-size: 18px; font-weight: 700; color: var(--azul); margin-top: 8px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .campo { margin-bottom: 16px; }
+    label { font-weight: 600; display: block; margin-bottom: 6px; }
+    textarea, input[type='text'], input[type='date'] {
+      width: 100%; padding: 10px; border: 1px solid #d8d8d8; border-radius: 10px; font-size: 14px;
+      background: #fafafa;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .sexo-opcoes { display: flex; gap: 16px; margin-top: 6px; flex-wrap: wrap; }
+    .sexo-opcoes label { font-weight: 500; }
+    .btn {
+      width: 100%; padding: 14px; background: linear-gradient(135deg, #2E86C1, #154360);
+      color: #fff; border: none; border-radius: 12px; font-size: 16px; cursor: pointer; transition: .25s;
+    }
+    .btn:hover { filter: brightness(0.95); }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .container { padding: 16px; border-radius: 16px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo-container">
+      <img id="logo" src="logo.jpg" alt="Logo Body Station">
+      <div class="marca">PILATES BODY STATION</div>
+    </div>
+
+    <h1>Prontuário de Evolução - Pilates</h1>
+
+    <div class="grid">
+      <div class="campo">
+        <label for="data">Data:</label>
+        <input type="date" id="data">
+      </div>
+      <div class="campo">
+        <label for="nome">Nome:</label>
+        <input type="text" id="nome" required>
+      </div>
+      <div class="campo">
+        <label for="idade">Idade:</label>
+        <input type="text" id="idade">
+      </div>
+      <div class="campo">
+        <label>Sexo:</label>
+        <div class="sexo-opcoes">
+          <label><input type="radio" name="sexo" value="Masculino"> Masculino</label>
+          <label><input type="radio" name="sexo" value="Feminino"> Feminino</label>
+        </div>
+      </div>
+      <div class="campo" style="grid-column: 1 / -1;">
+        <label for="objetivo">Objetivo da Aula:</label>
+        <input type="text" id="objetivo">
+      </div>
+    </div>
+
+    <h2>Registro da Aula</h2>
+
+    <div class="campo">
+      <label for="exercicios">Exercícios Realizados:</label>
+      <textarea id="exercicios"></textarea>
+    </div>
+
+    <div class="campo">
+      <label for="observacoes">Observações do Instrutor:</label>
+      <textarea id="observacoes"></textarea>
+    </div>
+
+    <div class="campo">
+      <label for="comentarios">Evolução / Comentários do Aluno:</label>
+      <textarea id="comentarios"></textarea>
+    </div>
+
+    <button class="btn" onclick="gerarPDF()">📥 Baixar em PDF</button>
+  </div>
+
+  <script>
+    function gerarPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // Tenta inserir a logo no PDF (se estiver carregada localmente)
+      const logoEl = document.getElementById('logo');
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = logoEl.naturalWidth;
+        canvas.height = logoEl.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(logoEl, 0, 0);
+        const dataURL = canvas.toDataURL('image/png');
+        doc.addImage(dataURL, 'PNG', 150, 10, 45, 45);
+      } catch(e) {}
+
+      const nomeBruto = (document.getElementById('nome').value || '').trim();
+      const dataInput = document.getElementById('data').value;
+      const dataBR = dataInput ? dataInput.split('-').reverse().join('/') : new Date().toLocaleDateString('pt-BR');
+      const dataParaArquivo = dataBR.replace(/\//g, '-');
+
+      const nomeArquivoSafe = (nomeBruto || 'Aluno')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\w\s-]/g, '')
+        .replace(/\s+/g, '_');
+
+      const sexo = document.querySelector('input[name="sexo"]:checked')?.value || '';
+
+      doc.setFontSize(16);
+      doc.text('Prontuário de Evolução - Pilates', 10, 20);
+      doc.setFontSize(12);
+
+      let y = 35;
+      doc.text('Data: ' + dataBR, 10, y); y += 10;
+      doc.text('Nome: ' + nomeBruto, 10, y); y += 10;
+      doc.text('Idade: ' + document.getElementById('idade').value, 10, y); y += 10;
+      doc.text('Sexo: ' + sexo, 10, y); y += 10;
+      doc.text('Objetivo da Aula: ' + document.getElementById('objetivo').value, 10, y);
+
+      y += 15;
+      doc.text('Exercícios Realizados:', 10, y); y += 10;
+      doc.text(doc.splitTextToSize(document.getElementById('exercicios').value, 180), 10, y);
+
+      y += 20;
+      doc.text('Observações do Instrutor:', 10, y); y += 10;
+      doc.text(doc.splitTextToSize(document.getElementById('observacoes').value, 180), 10, y);
+
+      y += 20;
+      doc.text('Evolução / Comentários do Aluno:', 10, y); y += 10;
+      doc.text(doc.splitTextToSize(document.getElementById('comentarios').value, 180), 10, y);
+
+      doc.save(`${nomeArquivoSafe}_${dataParaArquivo}.pdf`);
+    }
+  </script>
+</body>
+</html>
